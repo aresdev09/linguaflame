@@ -9,11 +9,16 @@ from typing import Any
 
 from bot.prompts import tasks
 from bot.services.ai_schemas import (
+    BossExam,
+    BossQuestion,
+    ChallengeQuestion,
+    ChallengeSet,
     EssayCheck,
     LessonPlan,
     QuizQuestion,
     VocabularyResponse,
     Word,
+    WriteupFeedback,
 )
 
 DEFAULT_QUIZ_QUESTION = QuizQuestion(
@@ -105,6 +110,82 @@ DEFAULT_ESSAY_CHECK = EssayCheck(
 DEFAULT_CHAT_ANSWER = "Nice to meet you! How are you today?"
 DEFAULT_LESSON_ANSWER = "We use 'am' with I. Продолжим урок."
 
+DEFAULT_CHALLENGE = ChallengeSet(
+    title="Winter challenge",
+    instructions="Answer the questions.",
+    questions=[
+        ChallengeQuestion(
+            prompt="Choose the correct option: I ___ a student.",
+            kind="choice",
+            options={"A": "am", "B": "is", "C": "are"},
+            correct="A",
+            explanation="С I используется am.",
+        ),
+        ChallengeQuestion(
+            prompt="Choose the correct option: She ___ coffee.",
+            kind="choice",
+            options={"A": "like", "B": "likes", "C": "liking"},
+            correct="B",
+            explanation="Третье лицо единственного числа: likes.",
+        ),
+    ],
+)
+
+DEFAULT_BOSS_EXAM = BossExam(
+    questions=[
+        BossQuestion(
+            section="vocabulary",
+            prompt="Choose the synonym of 'happy'.",
+            kind="choice",
+            options={"A": "glad", "B": "angry", "C": "tired"},
+            correct="A",
+            explanation="Happy и glad близки по значению.",
+        ),
+        BossQuestion(
+            section="grammar",
+            prompt="They ___ football yesterday.",
+            kind="choice",
+            options={"A": "play", "B": "played", "C": "plays"},
+            correct="B",
+            explanation="Past Simple: played.",
+        ),
+        BossQuestion(
+            section="translation",
+            prompt="Translate: «книга»",
+            kind="choice",
+            options={"A": "book", "B": "table", "C": "window"},
+            correct="A",
+            explanation="Book — книга.",
+        ),
+        BossQuestion(
+            section="sentence_building",
+            prompt="Choose the correct sentence.",
+            kind="choice",
+            options={
+                "A": "I like apples.",
+                "B": "I likes apples.",
+                "C": "I liking apples.",
+            },
+            correct="A",
+            explanation="После I используется like.",
+        ),
+        BossQuestion(
+            section="writing",
+            prompt="Write a few sentences about your winter holidays.",
+            kind="writing",
+            min_words=10,
+            explanation="",
+        ),
+    ]
+)
+
+DEFAULT_WRITEUP_FEEDBACK = WriteupFeedback(
+    score=7.0,
+    strengths=["Good structure"],
+    improvements=["Use more varied vocabulary"],
+    corrected_sample="My winter holidays were great.",
+)
+
 
 class FakeAIClient:
     """Отдаёт заранее заданные ответы и запоминает запросы."""
@@ -118,6 +199,9 @@ class FakeAIClient:
         essay: EssayCheck | None = None,
         chat: str | None = None,
         lesson_answer: str | None = None,
+        challenge: ChallengeSet | None = None,
+        boss_exam: BossExam | None = None,
+        writeup_feedback: WriteupFeedback | None = None,
         error: Exception | None = None,
     ) -> None:
         self.quiz = quiz or DEFAULT_QUIZ_QUESTION
@@ -126,6 +210,9 @@ class FakeAIClient:
         self.essay = essay or DEFAULT_ESSAY_CHECK
         self.chat = chat or DEFAULT_CHAT_ANSWER
         self.lesson_answer = lesson_answer or DEFAULT_LESSON_ANSWER
+        self.challenge = challenge or DEFAULT_CHALLENGE
+        self.boss_exam = boss_exam or DEFAULT_BOSS_EXAM
+        self.writeup_feedback = writeup_feedback or DEFAULT_WRITEUP_FEEDBACK
         self.error = error
         self.calls: list[dict[str, Any]] = []
 
@@ -186,6 +273,40 @@ class FakeAIClient:
             "lesson_question", level=level, lang=lang, step_text=step_text, question=question
         )
         return self._result(self.lesson_answer)
+
+    async def generate_challenge(
+        self,
+        challenge_type: str,
+        level: str,
+        lang: str,
+        *,
+        day_number: int,
+    ) -> ChallengeSet:
+        self._record(
+            "twelve_day_challenge",
+            challenge_type=challenge_type,
+            level=level,
+            lang=lang,
+            day_number=day_number,
+        )
+        return self._result(self.challenge)
+
+    async def generate_boss_exam(self, level: str, lang: str) -> BossExam:
+        self._record("boss_exam", level=level, lang=lang)
+        return self._result(self.boss_exam)
+
+    async def evaluate_writeup(
+        self,
+        level: str,
+        lang: str,
+        *,
+        task_prompt: str,
+        text: str,
+    ) -> WriteupFeedback:
+        self._record(
+            "writing_feedback", level=level, lang=lang, task_prompt=task_prompt, text=text
+        )
+        return self._result(self.writeup_feedback)
 
     def _record(self, task: str, **kwargs: Any) -> None:
         self.calls.append({"task": task, **kwargs})

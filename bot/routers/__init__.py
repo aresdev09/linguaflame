@@ -8,8 +8,12 @@ from bot.routers import (
     level_detector,
     quiz,
     reminders,
+    roadmap,
     start,
     stats,
+    twelve_days,
+    winter,
+    winter_boss,
 )
 
 __all__ = [
@@ -20,6 +24,10 @@ __all__ = [
     "level_detector",
     "quiz",
     "reminders",
+    "roadmap",
     "start",
     "stats",
+    "twelve_days",
+    "winter",
+    "winter_boss",
 ]

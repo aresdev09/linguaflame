@@ -18,6 +18,7 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    UniqueConstraint,
     true,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -197,3 +198,131 @@ class ActivityLog(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     __table_args__ = (Index("ix_activity_log_user_id_created_at", "user_id", "created_at"),)
+
+
+# --- Новогоднее обновление 2027 -------------------------------------------------
+
+
+class WinterProfile(Base):
+    """Зимний профиль: фрагменты и признак собранной коллекции."""
+
+    __tablename__ = "winter_profiles"
+
+    user_id: Mapped[int] = mapped_column(BigIntType, ForeignKey("users.id"), primary_key=True)
+    fragments: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class WinterInventory(Base):
+    """Собранные предметы зимней коллекции (дубликаты увеличивают count)."""
+
+    __tablename__ = "winter_inventory"
+
+    user_id: Mapped[int] = mapped_column(BigIntType, ForeignKey("users.id"), primary_key=True)
+    item_id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    count: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    first_obtained_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow
+    )
+
+
+class WinterDrop(Base):
+    """Журнал выпадений: уникальность по activity_id защищает от повторной награды."""
+
+    __tablename__ = "winter_drops"
+
+    id: Mapped[int] = mapped_column(BigIntType, primary_key=True)
+    user_id: Mapped[int] = mapped_column(BigIntType, ForeignKey("users.id"))
+    activity_id: Mapped[int | None] = mapped_column(
+        BigIntType, ForeignKey("activity_log.id"), nullable=True
+    )
+    item_id: Mapped[str] = mapped_column(String(32))
+    is_duplicate: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    fragments_awarded: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    __table_args__ = (
+        UniqueConstraint("user_id", "activity_id", name="uq_winter_drops_activity"),
+        Index("ix_winter_drops_user_id_created_at", "user_id", "created_at"),
+    )
+
+
+class Achievement(Base):
+    """Достижения пользователя: код и момент получения."""
+
+    __tablename__ = "achievements"
+
+    user_id: Mapped[int] = mapped_column(BigIntType, ForeignKey("users.id"), primary_key=True)
+    code: Mapped[str] = mapped_column(String(48), primary_key=True)
+    unlocked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class LearningRoadmap(Base):
+    """Персональная учебная дорожная карта пользователя на 2027 год."""
+
+    __tablename__ = "learning_roadmaps"
+
+    id: Mapped[int] = mapped_column(BigIntType, primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        BigIntType, ForeignKey("users.id"), unique=True
+    )
+    goal_code: Mapped[str] = mapped_column(String(32))
+    custom_goal: Mapped[str | None] = mapped_column(Text)
+    level: Mapped[str | None] = mapped_column(String(2))
+    start_level: Mapped[str | None] = mapped_column(String(2))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class TwelveDayProgress(Base):
+    """Прогресс испытания «12 дней английского»: одна строка на пользователя и день."""
+
+    __tablename__ = "twelve_day_progress"
+
+    id: Mapped[int] = mapped_column(BigIntType, primary_key=True)
+    user_id: Mapped[int] = mapped_column(BigIntType, ForeignKey("users.id"))
+    year: Mapped[int] = mapped_column(Integer)
+    day: Mapped[int] = mapped_column(Integer)
+    challenge_type: Mapped[str] = mapped_column(String(32))
+    status: Mapped[str] = mapped_column(String(16), default="started", server_default="started")
+    correct_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    total_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    details: Mapped[dict] = mapped_column(JSON, default=dict)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    reward_granted: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+
+    __table_args__ = (
+        UniqueConstraint("user_id", "year", "day", name="uq_twelve_day_progress"),
+        Index("ix_twelve_day_progress_user_year", "user_id", "year"),
+    )
+
+
+class WinterBossAttempt(Base):
+    """Попытка финального зимнего экзамена."""
+
+    __tablename__ = "winter_boss_attempts"
+
+    id: Mapped[int] = mapped_column(BigIntType, primary_key=True)
+    user_id: Mapped[int] = mapped_column(BigIntType, ForeignKey("users.id"))
+    level: Mapped[str] = mapped_column(String(2))
+    status: Mapped[str] = mapped_column(
+        String(16), default="in_progress", server_default="in_progress"
+    )
+    questions: Mapped[list] = mapped_column(JSON, default=list)
+    current_index: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    correct_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    total_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    answers: Mapped[list] = mapped_column(JSON, default=list)
+    score: Mapped[float | None] = mapped_column(Float)
+    percent: Mapped[float | None] = mapped_column(Float)
+    strengths: Mapped[list] = mapped_column(JSON, default=list)
+    weaknesses: Mapped[list] = mapped_column(JSON, default=list)
+    summary: Mapped[str | None] = mapped_column(Text)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    __table_args__ = (
+        Index("ix_winter_boss_user_status", "user_id", "status"),
+    )

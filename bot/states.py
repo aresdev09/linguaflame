@@ -44,3 +44,11 @@ class EssayStates(StatesGroup):
     """Проверка эссе."""
 
     waiting_text = State()
+
+
+class WinterStates(StatesGroup):
+    """Новогодние сценарии: своя цель, ответы 12 дней и босса."""
+
+    roadmap_custom = State()
+    twelve_answer = State()
+    boss_answer = State()

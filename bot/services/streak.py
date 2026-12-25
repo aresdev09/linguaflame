@@ -37,6 +37,8 @@ class ActivityResult:
     best_streak: int
     increased: bool
     last_activity_date: date
+    # Награда Winter Mystery Collection за это действие (если выпала).
+    winter_award: object | None = None
 
 
 @dataclass(frozen=True)
@@ -92,7 +94,17 @@ async def register_activity(
         best_streak=best,
         last_activity_date=last,
     )
-    await ActivityRepo(session).add(user_id, kind, created_at=moment)
+    entry = await ActivityRepo(session).add(user_id, kind, created_at=moment)
+
+    # Новогодняя коллекция: предмет за каждое учебное действие (с антифармом).
+    # Ошибка награды не должна ломать основное действие пользователя.
+    winter_award = None
+    try:
+        from bot.services.winter_collection import maybe_award_winter_drop
+
+        winter_award = await maybe_award_winter_drop(session, user_id, entry.id, now=moment)
+    except Exception:
+        logger.exception("Не удалось начислить предмет зимней коллекции")
 
     logger.info(
         "Активность %s: пользователь %s, серия %d (рекорд %d), рост: %s",
@@ -107,6 +119,7 @@ async def register_activity(
         best_streak=best,
         increased=increased,
         last_activity_date=last,
+        winter_award=winter_award,
     )
 
 

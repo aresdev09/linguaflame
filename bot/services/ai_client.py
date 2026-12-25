@@ -47,10 +47,13 @@ from bot.services.ai_errors import (
     AITimeoutError,
 )
 from bot.services.ai_schemas import (
+    BossExam,
+    ChallengeSet,
     EssayCheck,
     LessonPlan,
     QuizQuestion,
     VocabularyResponse,
+    WriteupFeedback,
 )
 
 logger = logging.getLogger(__name__)
@@ -200,6 +203,51 @@ class AIClient:
             history=history,
             with_user_text=True,
             extra=tasks.FREE_CHAT_RULES,
+        )
+
+    async def generate_challenge(
+        self,
+        challenge_type: str,
+        level: str,
+        lang: str,
+        *,
+        day_number: int,
+    ) -> ChallengeSet:
+        """Задание одного дня испытания «12 дней английского»."""
+        return await self._request_json(
+            ChallengeSet,
+            task="twelve_day_challenge",
+            level=level,
+            lang=lang,
+            prompt=tasks.challenge_prompt(challenge_type, day_number),
+        )
+
+    async def generate_boss_exam(self, level: str, lang: str) -> BossExam:
+        """Комплексный экзамен Winter Boss Battle."""
+        return await self._request_json(
+            BossExam,
+            task="boss_exam",
+            level=level,
+            lang=lang,
+            prompt=tasks.boss_exam_prompt(),
+        )
+
+    async def evaluate_writeup(
+        self,
+        level: str,
+        lang: str,
+        *,
+        task_prompt: str,
+        text: str,
+    ) -> WriteupFeedback:
+        """Оценка письменной части зимнего экзамена."""
+        return await self._request_json(
+            WriteupFeedback,
+            task="writing_feedback",
+            level=level,
+            lang=lang,
+            prompt=tasks.writing_feedback_prompt(task_prompt, wrap_user_text(text)),
+            with_user_text=True,
         )
 
     async def ask_in_lesson(

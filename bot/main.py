@@ -32,8 +32,12 @@ from bot.routers import (
     level_detector,
     quiz,
     reminders,
+    roadmap,
     start,
     stats,
+    twelve_days,
+    winter,
+    winter_boss,
 )
 from bot.scheduler import build_scheduler
 from bot.webhook import run_webhook
@@ -51,6 +55,7 @@ COMMANDS: tuple[tuple[str, str], ...] = (
     ("level_detector", "commands.level_detector"),
     ("free_chat", "commands.free_chat"),
     ("close_free_chat", "commands.close_free_chat"),
+    ("winter", "commands.winter"),
 )
 
 
@@ -66,6 +71,10 @@ def build_dispatcher(storage: BaseStorage) -> Dispatcher:
     dispatcher.include_router(quiz.router)
     dispatcher.include_router(level_detector.router)
     dispatcher.include_router(reminders.router)
+    dispatcher.include_router(winter.router)
+    dispatcher.include_router(roadmap.router)
+    dispatcher.include_router(twelve_days.router)
+    dispatcher.include_router(winter_boss.router)
 
     # Порядок важен: ошибки ловим снаружи, сессия БД открывается до хендлера.
     dispatcher.update.outer_middleware(ErrorMiddleware())

@@ -10,3 +10,7 @@ select = ["E", "F", "I", "UP", "B"]
 "presentation/build_deck.py" = ["E501"]
 # Frame-by-frame render scripts: long lines are pixel coordinates and captions.
 "promo/*.py" = ["E501"]
+# Localization values are single-line translated strings.
+"bot/locales/*.py" = ["E501"]
+# Asset generator: long lines are drawing coordinates.
+"scripts/generate_winter_assets.py" = ["E501"]
